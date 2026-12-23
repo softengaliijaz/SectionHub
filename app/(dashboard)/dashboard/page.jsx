@@ -1,4 +1,5 @@
 import { CalendarDays } from "lucide-react";
+import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { getDashboardData } from "@/lib/sectionhub/dashboard/service";
@@ -341,12 +342,12 @@ export default async function DashboardPage() {
           <h2 className="text-[16px] font-semibold text-[var(--text-primary)]">
             Latest uploaded sections
           </h2>
-          <button
-            type="button"
+          <Link
+            href="/sections"
             className="text-[12px] font-semibold text-[var(--color-primary)]"
           >
             View All
-          </button>
+          </Link>
         </div>
         <div className="sectionhub-table-scroll">
           <table className="min-w-full table-fixed text-left">

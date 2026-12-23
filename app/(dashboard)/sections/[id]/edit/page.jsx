@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { publishSectionAction, saveSectionAction } from "@/app/actions";
+import {
+  publishSectionAction,
+  saveSectionAction,
+  unpublishSectionAction,
+} from "@/app/actions";
 import { Card } from "@/components/ui/card";
 import { getCategories } from "@/lib/sectionhub/categories/service";
 import { getSectionFormData } from "@/lib/sectionhub/sections/service";
@@ -38,6 +42,7 @@ export default async function EditSectionPage({ params, searchParams }) {
   const pageParams = await searchParams;
   const error = typeof pageParams.error === "string" ? pageParams.error : "";
   const saved = pageParams.saved === "1";
+  const unpublished = pageParams.unpublished === "1";
   const [section, categories] = await Promise.all([
     getSectionFormData(id),
     getCategories(),
@@ -54,6 +59,11 @@ export default async function EditSectionPage({ params, searchParams }) {
       {saved ? (
         <div className="rounded-[8px] border border-[var(--success)]/20 bg-[var(--success-light)] px-4 py-2.5 text-[13px] text-[var(--success)]">
           Section updated successfully.
+        </div>
+      ) : null}
+      {unpublished ? (
+        <div className="rounded-[8px] border border-[var(--success)]/20 bg-[var(--success-light)] px-4 py-2.5 text-[13px] text-[var(--success)]">
+          Section unpublished and saved as a draft.
         </div>
       ) : null}
       {error ? (
@@ -101,12 +111,16 @@ export default async function EditSectionPage({ params, searchParams }) {
             >
               Duplicate
             </Link>
-            <button
-              type="button"
-              className="inline-flex h-10 items-center justify-center rounded-[8px] border border-[var(--danger)]/30 bg-white px-4 text-[12px] font-semibold text-[var(--danger)]"
-            >
-              Unpublish
-            </button>
+            <form action={unpublishSectionAction}>
+              <input type="hidden" name="id" value={section.id} />
+              <button
+                type="submit"
+                disabled={section.status !== "PUBLISHED"}
+                className="inline-flex h-10 items-center justify-center rounded-[8px] border border-[var(--danger)]/30 bg-white px-4 text-[12px] font-semibold text-[var(--danger)] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                Unpublish
+              </button>
+            </form>
             <button
               type="submit"
               form="edit-section-form"

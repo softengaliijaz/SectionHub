@@ -4,6 +4,7 @@ import { Card, SectionTitle } from "@/components/sectionhub/ui";
 import { ConfirmActionDialog } from "@/components/shared/confirm-action-dialog";
 import { getCategories } from "@/lib/sectionhub/categories/service";
 import { getSections } from "@/lib/sectionhub/sections/service";
+import { getPaginationItems } from "@/lib/sectionhub/shared/pagination";
 import { getTags } from "@/lib/sectionhub/tags/service";
 
 function asValue(value) {
@@ -66,6 +67,8 @@ export default async function SectionsPage({ searchParams }) {
   const status = asValue(params.status).trim();
   const pricing = asValue(params.pricing).trim();
   const sort = asValue(params.sort || "updated").trim();
+  const requestedPage = Number(asValue(params.page));
+  const pageSize = 10;
 
   const [sections, categories, tags] = await Promise.all([
     getSections({
@@ -87,8 +90,31 @@ export default async function SectionsPage({ searchParams }) {
     })
     .sort((a, b) => {
       if (sort === "name") return a.name.localeCompare(b.name);
-      return b.updatedAt.localeCompare(a.updatedAt);
+      return 0;
     });
+
+  const totalPages = Math.max(1, Math.ceil(filteredSections.length / pageSize));
+  const currentPage = Math.min(
+    Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1,
+    totalPages,
+  );
+  const startIndex = (currentPage - 1) * pageSize;
+  const pageSections = filteredSections.slice(
+    startIndex,
+    startIndex + pageSize,
+  );
+  const pageHref = (page) => {
+    const pageParams = new URLSearchParams();
+    if (query) pageParams.set("search", query);
+    if (category) pageParams.set("category", category);
+    if (tag) pageParams.set("tag", tag);
+    if (status) pageParams.set("status", status);
+    if (pricing) pageParams.set("pricing", pricing);
+    if (sort) pageParams.set("sort", sort);
+    pageParams.set("page", String(page));
+    return `/sections?${pageParams.toString()}`;
+  };
+  const paginationItems = getPaginationItems(currentPage, totalPages);
 
   const created = params.created === "1";
   const deleted = params.deleted === "1";
@@ -198,7 +224,7 @@ export default async function SectionsPage({ searchParams }) {
       </Card>
 
       <div className="sectionhub-mobile-list xl:hidden">
-        {filteredSections.map((section, index) => (
+        {pageSections.map((section, index) => (
           <Card key={section.id} className="p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 items-start gap-3">
@@ -311,7 +337,7 @@ export default async function SectionsPage({ searchParams }) {
               </tr>
             </thead>
             <tbody>
-              {filteredSections.map((section, index) => (
+              {pageSections.map((section, index) => (
                 <tr
                   key={section.id}
                   className="border-b border-[var(--border-default)] text-[12px] last:border-b-0 hover:bg-[var(--surface-soft)]/40"
@@ -410,30 +436,51 @@ export default async function SectionsPage({ searchParams }) {
 
       <div className="flex flex-col gap-3 text-[12px] text-[var(--text-secondary)] sm:flex-row sm:items-center sm:justify-between">
         <div>
-          Showing 1-{Math.min(filteredSections.length, 10)} of{" "}
+          Showing{" "}
+          {filteredSections.length ? `${startIndex + 1}-${startIndex + pageSections.length}` : "0"}{" "}
+          of{" "}
           {filteredSections.length}
         </div>
-        <div className="flex items-center gap-1">
-          <button className="h-8 w-8 rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-secondary)]">
+        <nav aria-label="Sections pagination" className="flex items-center gap-1">
+          <Link
+            href={pageHref(Math.max(1, currentPage - 1))}
+            aria-label="Previous page"
+            aria-disabled={currentPage === 1}
+            tabIndex={currentPage === 1 ? -1 : undefined}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-secondary)] ${currentPage === 1 ? "pointer-events-none opacity-50" : ""}`}
+          >
             &lt;
-          </button>
-          <button className="h-8 w-8 rounded-[8px] bg-[var(--color-primary)] text-white">
-            1
-          </button>
-          <button className="h-8 w-8 rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-primary)]">
-            2
-          </button>
-          <button className="h-8 w-8 rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-primary)]">
-            3
-          </button>
-          <span className="px-1 text-[var(--text-tertiary)]">...</span>
-          <button className="h-8 w-8 rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-primary)]">
-            13
-          </button>
-          <button className="h-8 w-8 rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-secondary)]">
+          </Link>
+          {paginationItems.map((item, index) =>
+            item === null ? (
+              <span
+                key={`ellipsis-${index}`}
+                aria-hidden="true"
+                className="px-1 text-[var(--text-tertiary)]"
+              >
+                ...
+              </span>
+            ) : (
+              <Link
+                key={item}
+                href={pageHref(item)}
+                aria-current={item === currentPage ? "page" : undefined}
+                className={`inline-flex h-8 min-w-8 items-center justify-center rounded-[8px] px-2 ${item === currentPage ? "bg-[var(--color-primary)] text-white" : "border border-[var(--border-default)] bg-white text-[var(--text-primary)]"}`}
+              >
+                {item}
+              </Link>
+            ),
+          )}
+          <Link
+            href={pageHref(Math.min(totalPages, currentPage + 1))}
+            aria-label="Next page"
+            aria-disabled={currentPage === totalPages}
+            tabIndex={currentPage === totalPages ? -1 : undefined}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-secondary)] ${currentPage === totalPages ? "pointer-events-none opacity-50" : ""}`}
+          >
             &gt;
-          </button>
-        </div>
+          </Link>
+        </nav>
       </div>
     </div>
   );

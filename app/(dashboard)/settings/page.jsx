@@ -153,7 +153,6 @@ export default async function SettingsPage({ searchParams }) {
           <form
             id="settings-general-form"
             action={saveSettingsAction}
-            encType="multipart/form-data"
           >
             <Card className="space-y-6 p-6">
               <div className="grid gap-5 lg:grid-cols-2">

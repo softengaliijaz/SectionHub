@@ -18,7 +18,8 @@ function mapSectionRow(section, installCount) {
     category: section.categoryId?.name ?? "Unassigned",
     tags: (section.tagIds ?? []).map((tag) => tag.name),
     price: formatPrice(section.priceCents),
-    version: section.versions?.[0]?.version ?? "v1.0.0",
+    version:
+      section.versions?.[section.versions.length - 1]?.version ?? "v1.0.0",
     installs: formatCount(installCount),
     updatedAt: formatDate(section.updatedAt),
     status: section.status,

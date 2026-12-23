@@ -237,9 +237,11 @@ export default async function BundlesPage({ searchParams }) {
                             {index + 1}
                           </span>
                         ))}
-                        <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-                          +{bundle.sections.length}
-                        </span>
+                        {bundle.sections.length > 3 ? (
+                          <span className="text-[11px] font-medium text-[var(--text-secondary)]">
+                            +{bundle.sections.length - 3}
+                          </span>
+                        ) : null}
                       </div>
                     </td>
                     <td className="px-4 py-3.5 align-top font-mono text-[12px] text-[var(--text-primary)]">

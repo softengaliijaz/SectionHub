@@ -115,10 +115,13 @@ export default async function AnalyticsPage({ searchParams }) {
             <CalendarDays className="h-4 w-4 text-[var(--text-secondary)]" />
             {data.rangeLabel}
           </div>
-          <button className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[var(--color-primary)] px-4 text-[12px] font-semibold text-white">
+          <a
+            href={`/api/analytics/export?range=${rangeDays}`}
+            className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[var(--color-primary)] px-4 text-[12px] font-semibold text-white"
+          >
             <Download className="h-4 w-4" />
             Export CSV
-          </button>
+          </a>
         </div>
       </div>
 

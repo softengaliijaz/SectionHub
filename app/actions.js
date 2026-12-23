@@ -21,6 +21,7 @@ import {
   createOrUpdateSection,
   deleteSection,
   publishSection,
+  unpublishSection,
 } from "@/lib/sectionhub/sections/service";
 import {
   createApiCredential,
@@ -144,8 +145,9 @@ export async function saveCategoryAction(formData) {
     redirect("/categories?error=Category+slug+is+required");
   }
 
+  let category;
   try {
-    const category = await upsertCategory({
+    category = await upsertCategory({
       id,
       name,
       slug,
@@ -170,14 +172,14 @@ export async function saveCategoryAction(formData) {
       entityLabel: category?.name ?? "Category",
     });
 
-    revalidatePath("/categories");
-    redirect(`/categories?category=${String(category?._id)}&saved=1`);
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to save category.";
     const query = id ? `?category=${id}&error=${encodeURIComponent(message)}` : `?error=${encodeURIComponent(message)}`;
     redirect(`/categories${query}`);
   }
+  revalidatePath("/categories");
+  redirect(`/categories?category=${String(category?._id)}&saved=1`);
 }
 export async function saveTagAction(formData) {
   const user = await getCurrentUser();
@@ -227,8 +229,9 @@ export async function saveBundleAction(formData) {
     redirect("/bundles?error=Select+at+least+one+section+for+the+bundle#new-bundle");
   }
 
+  let bundle;
   try {
-    const bundle = await upsertBundle({
+    bundle = await upsertBundle({
       id,
       name,
       slug,
@@ -255,8 +258,6 @@ export async function saveBundleAction(formData) {
       });
     }
 
-    revalidatePath("/bundles");
-    redirect("/bundles?saved=1");
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to save bundle.";
@@ -267,6 +268,8 @@ export async function saveBundleAction(formData) {
       `/bundles?error=${encodeURIComponent(friendlyMessage)}#new-bundle`,
     );
   }
+  revalidatePath("/bundles");
+  redirect("/bundles?saved=1");
 }
 
 export async function setBundleStatusAction(formData) {
@@ -280,8 +283,9 @@ export async function setBundleStatusAction(formData) {
     redirect("/bundles?error=Bundle+id+is+required");
   }
 
+  let bundle;
   try {
-    const bundle = await setBundleStatus(id, status);
+    bundle = await setBundleStatus(id, status);
     await createActivityLog({
       actorId: String(user._id),
       actorName: user.name,
@@ -291,8 +295,6 @@ export async function setBundleStatusAction(formData) {
       entityLabel: bundle.name,
       metadata: { status },
     });
-    revalidatePath("/bundles");
-    redirect("/bundles?saved=1");
   } catch (error) {
     const message =
       error instanceof Error
@@ -300,6 +302,8 @@ export async function setBundleStatusAction(formData) {
         : "Failed to update bundle status.";
     redirect(`/bundles?error=${encodeURIComponent(message)}`);
   }
+  revalidatePath("/bundles");
+  redirect("/bundles?saved=1");
 }
 export async function saveSettingsAction(formData) {
   const user = await getCurrentUser();
@@ -384,8 +388,9 @@ export async function saveAdvancedSettingsAction(formData) {
 export async function addTeamMemberAction(formData) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  let member;
   try {
-    const member = await createTeamMember({
+    member = await createTeamMember({
       name: String(formData.get("name") || ""),
       email: String(formData.get("email") || ""),
       role: String(formData.get("role") || "EDITOR"),
@@ -399,21 +404,22 @@ export async function addTeamMemberAction(formData) {
       entityLabel: member.email,
       metadata: { role: member.role },
     });
-    revalidatePath("/settings");
-    redirect(
-      `/settings?tab=team&memberAdded=1&memberEmail=${encodeURIComponent(member.email)}`,
-    );
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to add team member.";
     redirect(`/settings?tab=team&error=${encodeURIComponent(message)}`);
   }
+  revalidatePath("/settings");
+  redirect(
+    `/settings?tab=team&memberAdded=1&memberEmail=${encodeURIComponent(member.email)}`,
+  );
 }
 export async function toggleTeamMemberStatusAction(formData) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  let member;
   try {
-    const member = await toggleTeamMemberStatus({
+    member = await toggleTeamMemberStatus({
       id: String(formData.get("id") || ""),
       isActive: asBool(formData.get("isActive")),
     });
@@ -425,19 +431,20 @@ export async function toggleTeamMemberStatusAction(formData) {
       entityId: member.id,
       entityLabel: member.email,
     });
-    revalidatePath("/settings");
-    redirect("/settings?tab=team&memberUpdated=1");
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to update member.";
     redirect(`/settings?tab=team&error=${encodeURIComponent(message)}`);
   }
+  revalidatePath("/settings");
+  redirect("/settings?tab=team&memberUpdated=1");
 }
 export async function createApiCredentialAction() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+  let credential;
   try {
-    const credential = await createApiCredential({
+    credential = await createApiCredential({
       updatedById: String(user._id),
     });
     await createActivityLog({
@@ -449,21 +456,22 @@ export async function createApiCredentialAction() {
       entityLabel: "API Credential",
       metadata: { clientId: credential?.clientId ?? "" },
     });
-    revalidatePath("/settings");
-    redirect("/settings?tab=api-keys&keyCreated=1");
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to create API key.";
     redirect(`/settings?tab=api-keys&error=${encodeURIComponent(message)}`);
   }
+  revalidatePath("/settings");
+  redirect("/settings?tab=api-keys&keyCreated=1");
 }
 export async function regenerateApiCredentialAction(formData) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const id = String(formData.get("id") || "");
   if (!id) redirect("/settings");
+  let credential;
   try {
-    const credential = await regenerateApiCredentialSecret(id);
+    credential = await regenerateApiCredentialSecret(id);
     await createActivityLog({
       actorId: String(user._id),
       actorName: user.name,
@@ -473,13 +481,13 @@ export async function regenerateApiCredentialAction(formData) {
       entityLabel: "API Credential",
       metadata: { clientId: credential.clientId },
     });
-    revalidatePath("/settings");
-    redirect("/settings?tab=api-keys&keyRotated=1");
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to rotate API key.";
     redirect(`/settings?tab=api-keys&error=${encodeURIComponent(message)}`);
   }
+  revalidatePath("/settings");
+  redirect("/settings?tab=api-keys&keyRotated=1");
 }
 export async function runDatabaseMaintenanceAction() {
   const user = await getCurrentUser();
@@ -519,8 +527,10 @@ export async function saveSectionAction(formData) {
     .map((value) => value.trim())
     .filter(Boolean);
   const previewUrl = String(formData.get("previewUrl") || "").trim();
+  const statusValues = formData.getAll("status");
+  let section;
   try {
-    const section = await createOrUpdateSection({
+    section = await createOrUpdateSection({
       id,
       name,
       slug,
@@ -528,7 +538,7 @@ export async function saveSectionAction(formData) {
       fullDescription: String(formData.get("fullDescription") || ""),
       categoryId: String(formData.get("categoryId") || "") || null,
       subcategory: String(formData.get("subcategory") || ""),
-      status: String(formData.get("status") || "DRAFT"),
+      status: String(statusValues[statusValues.length - 1] || "DRAFT"),
       visibility: String(formData.get("visibility") || "INTERNAL"),
       featured: asBool(formData.get("featured")),
       pricingType: String(formData.get("pricingType") || "PAID"),
@@ -582,20 +592,20 @@ export async function saveSectionAction(formData) {
       entityLabel: section.name ?? "Section",
     });
 
-    revalidatePath("/sections");
-    revalidatePath("/sections/new");
-    revalidatePath(`/sections/${section._id}/edit`);
-
-    if (id) {
-      redirect(`/sections/${section._id}/edit?saved=1`);
-    }
-    redirect("/sections?created=1");
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to save section.";
     const target = id ? `/sections/${id}/edit` : "/sections/new";
     redirect(`${target}?error=${encodeURIComponent(message)}`);
   }
+  revalidatePath("/sections");
+  revalidatePath("/sections/new");
+  revalidatePath(`/sections/${section._id}/edit`);
+
+  if (id) {
+    redirect(`/sections/${section._id}/edit?saved=1`);
+  }
+  redirect("/sections?created=1");
 }
 
 export async function deleteSectionAction(formData) {
@@ -607,8 +617,9 @@ export async function deleteSectionAction(formData) {
     redirect("/sections?error=Section+id+is+required");
   }
 
+  let section;
   try {
-    const section = await deleteSection(id);
+    section = await deleteSection(id);
     await createActivityLog({
       actorId: String(user._id),
       actorName: user.name,
@@ -617,15 +628,15 @@ export async function deleteSectionAction(formData) {
       entityId: String(section?._id),
       entityLabel: section?.name ?? "Section",
     });
-    revalidatePath("/sections");
-    revalidatePath("/bundles");
-    revalidatePath("/analytics");
-    redirect("/sections?deleted=1");
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Failed to delete section.";
     redirect(`/sections?error=${encodeURIComponent(message)}`);
   }
+  revalidatePath("/sections");
+  revalidatePath("/bundles");
+  revalidatePath("/analytics");
+  redirect("/sections?deleted=1");
 }
 
 export async function publishSectionAction(formData) {
@@ -643,4 +654,32 @@ export async function publishSectionAction(formData) {
   });
   revalidatePath("/sections");
   redirect("/sections?published=1");
+}
+
+export async function unpublishSectionAction(formData) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  const id = String(formData.get("id") || "");
+  if (!id) redirect("/sections?error=Section+id+is+required");
+
+  let section;
+  try {
+    section = await unpublishSection(id);
+    await createActivityLog({
+      actorId: String(user._id),
+      actorName: user.name,
+      action: "unpublished",
+      entityType: "section",
+      entityId: String(section?._id),
+      entityLabel: section?.name ?? "Section",
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "Failed to unpublish section.";
+    redirect(`/sections/${id}/edit?error=${encodeURIComponent(message)}`);
+  }
+
+  revalidatePath("/sections");
+  revalidatePath(`/sections/${id}/edit`);
+  redirect(`/sections/${id}/edit?unpublished=1`);
 }

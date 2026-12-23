@@ -185,12 +185,12 @@ function BundlePromo() {
       <div className="mt-1 text-[11px] leading-5 text-[var(--sidebar-text)]">
         You&apos;ve reached 80% of your section limit.
       </div>
-      <button
-        type="button"
+      <Link
+        href="/bundles"
         className="mt-4 inline-flex h-9 w-full items-center justify-center rounded-[8px] bg-[var(--color-primary)] px-3 text-[12px] font-semibold text-white"
       >
         Upgrade Now
-      </button>
+      </Link>
     </div>
   );
 }

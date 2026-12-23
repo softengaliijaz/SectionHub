@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
 import { logoutAction } from "@/app/actions";
 import { Icon } from "@/components/sectionhub/ui";
@@ -69,6 +70,43 @@ function UserMenu() {
   );
 }
 
+function HelpMenu() {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="relative">
+      <SurfaceIconButton
+        aria-label="Help"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <Icon name="help" className="h-4 w-4" />
+      </SurfaceIconButton>
+      {open ? (
+        <div
+          role="dialog"
+          aria-label="SectionHub help"
+          className="absolute right-0 top-11 z-40 w-64 rounded-[10px] border border-[var(--border-default)] bg-white p-4 shadow-[var(--shadow-strong)]"
+        >
+          <div className="text-[13px] font-semibold text-[var(--text-primary)]">
+            Need help?
+          </div>
+          <p className="mt-1 text-[12px] leading-5 text-[var(--text-secondary)]">
+            Contact your SectionHub administrator for access or support.
+          </p>
+          <Link
+            href="/settings"
+            onClick={() => setOpen(false)}
+            className="mt-3 inline-flex text-[12px] font-semibold text-[var(--color-primary)]"
+          >
+            Open system settings
+          </Link>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 function formatMobileTitle(pathname) {
   if (pathname.startsWith("/settings")) return "Settings";
   if (pathname.startsWith("/sections/new")) return "Upload";
@@ -85,6 +123,7 @@ function formatMobileTitle(pathname) {
 
 export function AppHeader({ setDrawerOpen, search, setSearch }) {
   const pathname = usePathname();
+  const router = useRouter();
   const isSettingsPage = pathname.startsWith("/settings");
 
   return (
@@ -117,13 +156,15 @@ export function AppHeader({ setDrawerOpen, search, setSearch }) {
         </div>
 
         <div className="flex items-center gap-2">
-          <SurfaceIconButton className="relative">
+          <SurfaceIconButton
+            aria-label="Activity notifications"
+            className="relative"
+            onClick={() => router.push("/activity")}
+          >
             <Icon name="bell" className="h-4 w-4" />
             <span className="absolute right-[9px] top-[9px] h-2 w-2 rounded-full bg-[var(--color-primary)]" />
           </SurfaceIconButton>
-          <SurfaceIconButton>
-            <Icon name="help" className="h-4 w-4" />
-          </SurfaceIconButton>
+          <HelpMenu />
           <UserMenu />
         </div>
       </div>

@@ -1,5 +1,7 @@
-﻿import { Card } from "@/components/sectionhub/ui";
+﻿import Link from "next/link";
+import { Card } from "@/components/sectionhub/ui";
 import { getActivityLogs } from "@/lib/sectionhub/activity/service";
+import { getPaginationItems } from "@/lib/sectionhub/shared/pagination";
 
 function asValue(value) {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
@@ -7,17 +9,6 @@ function asValue(value) {
 
 function toResourceId(id) {
   return `#RES-${String(id).replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase()}`;
-}
-
-function fakeIpFromId(id) {
-  const source = String(id)
-    .split("")
-    .reduce((sum, char) => sum + char.charCodeAt(0), 0);
-  const a = 10 + (source % 200);
-  const b = 1 + ((source * 3) % 254);
-  const c = 1 + ((source * 7) % 254);
-  const d = 1 + ((source * 11) % 254);
-  return `${a}.${b}.${c}.${d}`;
 }
 
 function toneClass(index) {
@@ -30,6 +21,8 @@ export default async function ActivityPage({ searchParams }) {
   const params = await searchParams;
   const userFilter = asValue(params.user).toLowerCase();
   const typeFilter = asValue(params.type).toLowerCase();
+  const requestedPage = Number(asValue(params.page));
+  const pageSize = 10;
   const logs = await getActivityLogs();
 
   const filteredLogs = logs.filter((log) => {
@@ -40,6 +33,23 @@ export default async function ActivityPage({ searchParams }) {
     const byType = !typeFilter || action.includes(typeFilter) || entityType.includes(typeFilter);
     return byUser && byType;
   });
+  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / pageSize));
+  const currentPage = Math.min(
+    Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1,
+    totalPages,
+  );
+  const startIndex = (currentPage - 1) * pageSize;
+  const pageLogs = filteredLogs.slice(startIndex, startIndex + pageSize);
+  const pageParams = new URLSearchParams();
+  if (userFilter) pageParams.set("user", userFilter);
+  if (typeFilter) pageParams.set("type", typeFilter);
+  const pageHref = (page) => {
+    const nextParams = new URLSearchParams(pageParams);
+    nextParams.set("page", String(page));
+    return `/activity?${nextParams.toString()}`;
+  };
+  const exportHref = `/api/activity/export${pageParams.size ? `?${pageParams.toString()}` : ""}`;
+  const paginationItems = getPaginationItems(currentPage, totalPages);
 
   return (
     <div className="space-y-5">
@@ -80,13 +90,16 @@ export default async function ActivityPage({ searchParams }) {
             Reset
           </a>
         </form>
-        <button className="inline-flex min-h-9 items-center justify-center rounded-[10px] bg-[var(--color-primary)] px-4 text-[12px] font-semibold text-white lg:self-auto">
+        <a
+          href={exportHref}
+          className="inline-flex min-h-9 items-center justify-center rounded-[10px] bg-[var(--color-primary)] px-4 text-[12px] font-semibold text-white lg:self-auto"
+        >
           Export CSV
-        </button>
+        </a>
       </div>
 
       <div className="sectionhub-mobile-list lg:hidden">
-        {filteredLogs.map((log, index) => (
+        {pageLogs.map((log, index) => (
           <Card key={log.id} className="p-4">
             <div className="flex items-start gap-3">
               <div className={`mt-1 h-3 w-3 rounded-full ${toneClass(index)}`} />
@@ -108,7 +121,7 @@ export default async function ActivityPage({ searchParams }) {
               </div>
               <div className="sectionhub-data-card-row">
                 <span>IP Address</span>
-                <strong className="font-mono-ui">{fakeIpFromId(log.id)}</strong>
+                <strong className="font-mono-ui">Not captured</strong>
               </div>
               <div className="sectionhub-data-card-row">
                 <span>Timestamp</span>
@@ -124,6 +137,39 @@ export default async function ActivityPage({ searchParams }) {
         ) : null}
       </div>
 
+      <div className="flex items-center justify-between text-[12px] text-[var(--text-secondary)] lg:hidden">
+        <span>
+          Showing{" "}
+          {filteredLogs.length
+            ? `${startIndex + 1}-${startIndex + pageLogs.length}`
+            : "0"}{" "}
+          of {filteredLogs.length} entries
+        </span>
+        <nav aria-label="Activity pagination" className="flex items-center gap-1">
+          <Link
+            href={pageHref(Math.max(1, currentPage - 1))}
+            aria-label="Previous page"
+            aria-disabled={currentPage === 1}
+            tabIndex={currentPage === 1 ? -1 : undefined}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-white ${currentPage === 1 ? "pointer-events-none opacity-50" : ""}`}
+          >
+            &lt;
+          </Link>
+          <span aria-current="page" className="px-2">
+            {currentPage} / {totalPages}
+          </span>
+          <Link
+            href={pageHref(Math.min(totalPages, currentPage + 1))}
+            aria-label="Next page"
+            aria-disabled={currentPage === totalPages}
+            tabIndex={currentPage === totalPages ? -1 : undefined}
+            className={`inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-white ${currentPage === totalPages ? "pointer-events-none opacity-50" : ""}`}
+          >
+            &gt;
+          </Link>
+        </nav>
+      </div>
+
       <Card className="hidden overflow-hidden p-0 lg:block">
         <div className="sectionhub-table-scroll">
           <table className="min-w-full table-fixed text-left">
@@ -137,7 +183,7 @@ export default async function ActivityPage({ searchParams }) {
               </tr>
             </thead>
             <tbody>
-              {filteredLogs.map((log, index) => (
+              {pageLogs.map((log, index) => (
                 <tr
                   key={log.id}
                   className="border-b border-[var(--border-default)] text-[12px] last:border-b-0 hover:bg-[var(--surface-soft)]/35"
@@ -148,7 +194,7 @@ export default async function ActivityPage({ searchParams }) {
                       <div className="min-w-0">
                         <div className="truncate font-semibold text-[var(--text-primary)]">{log.actor}</div>
                         <div className="text-[11px] text-[var(--text-secondary)]">
-                          {index % 2 === 0 ? "Editor" : "Super Admin"}
+                          Role not recorded
                         </div>
                       </div>
                     </div>
@@ -168,7 +214,7 @@ export default async function ActivityPage({ searchParams }) {
                     </span>
                   </td>
                   <td className="px-4 py-3.5 align-top font-mono-ui text-[12px] text-[var(--text-secondary)]">
-                    {fakeIpFromId(log.id)}
+                    Not captured
                   </td>
                   <td className="px-4 py-3.5 align-top text-[12px] text-[var(--text-secondary)]">
                     {log.createdAt}
@@ -190,22 +236,48 @@ export default async function ActivityPage({ searchParams }) {
         </div>
         <div className="flex items-center justify-between border-t border-[var(--border-default)] px-4 py-3 text-[12px] text-[var(--text-secondary)]">
           <span>
-            Showing 1-{Math.min(filteredLogs.length, 10)} of {filteredLogs.length} entries
+            Showing{" "}
+            {filteredLogs.length
+              ? `${startIndex + 1}-${startIndex + pageLogs.length}`
+              : "0"}{" "}
+            of {filteredLogs.length} entries
           </span>
-          <div className="flex items-center gap-2">
-            <button className="h-8 w-8 rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-secondary)]">
+          <nav aria-label="Activity pagination" className="flex items-center gap-1">
+            <Link
+              href={pageHref(Math.max(1, currentPage - 1))}
+              aria-label="Previous page"
+              aria-disabled={currentPage === 1}
+              tabIndex={currentPage === 1 ? -1 : undefined}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-secondary)] ${currentPage === 1 ? "pointer-events-none opacity-50" : ""}`}
+            >
               &lt;
-            </button>
-            <button className="h-8 w-8 rounded-[8px] bg-[var(--color-primary)] text-white">
-              1
-            </button>
-            <button className="h-8 w-8 rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-primary)]">
-              2
-            </button>
-            <button className="h-8 w-8 rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-secondary)]">
+            </Link>
+            {paginationItems.map((item, index) =>
+              item === null ? (
+                <span key={`ellipsis-${index}`} className="px-1">
+                  ...
+                </span>
+              ) : (
+                <Link
+                  key={item}
+                  href={pageHref(item)}
+                  aria-current={item === currentPage ? "page" : undefined}
+                  className={`inline-flex h-8 min-w-8 items-center justify-center rounded-[8px] px-2 ${item === currentPage ? "bg-[var(--color-primary)] text-white" : "border border-[var(--border-default)] bg-white text-[var(--text-primary)]"}`}
+                >
+                  {item}
+                </Link>
+              ),
+            )}
+            <Link
+              href={pageHref(Math.min(totalPages, currentPage + 1))}
+              aria-label="Next page"
+              aria-disabled={currentPage === totalPages}
+              tabIndex={currentPage === totalPages ? -1 : undefined}
+              className={`inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-[var(--border-default)] bg-white text-[var(--text-secondary)] ${currentPage === totalPages ? "pointer-events-none opacity-50" : ""}`}
+            >
               &gt;
-            </button>
-          </div>
+            </Link>
+          </nav>
         </div>
       </Card>
     </div>
